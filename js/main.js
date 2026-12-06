@@ -27,6 +27,17 @@ $(function () {
   $('.nav-toggle').on('click', function () { $header.toggleClass('nav-open'); });
   $('.main-nav a').on('click', function () { $header.removeClass('nav-open'); });
 
+  /* ---------- WhatsApp flutuante some onde já há botão de WhatsApp (hero e contato) ---------- */
+  if ('IntersectionObserver' in window) {
+    [['.hero', 'at-hero', .35], ['#contato', 'at-contato', .25]].forEach(function (cfg) {
+      var el = $(cfg[0])[0];
+      if (!el) return;
+      new IntersectionObserver(function (en) {
+        $body.toggleClass(cfg[1], en[0].isIntersecting && en[0].intersectionRatio > cfg[2]);
+      }, { threshold: [0, .25, .35, .6, 1] }).observe(el);
+    });
+  }
+
   /* ---------- Animações da hero com o mouse ---------- */
   var $hero = $('.hero'), heroEl = $hero[0];
   var cur = { x: 0, y: 0 }, tgt = { x: 0, y: 0 };
