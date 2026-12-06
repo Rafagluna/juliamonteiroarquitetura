@@ -10,7 +10,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,400;0,500;1,400&family=Montserrat:wght@300;400;500;600&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/style.css?v=20261212">
 </head>
 <body class="is-loading">
 
@@ -36,7 +36,6 @@
     <nav class="main-nav" aria-label="Principal">
       <a href="#prefacio">Prefácio</a>
       <a href="#projetos">Projetos</a>
-      <a href="#frentes">Atuação</a>
       <a href="#trajetoria">Trajetória</a>
       <a href="#contato">Contato</a>
     </nav>
@@ -85,8 +84,8 @@
       <h2 class="display reveal">Uma prática construída em campo</h2>
       <div class="num-grid">
         <div class="num reveal" style="--d:.0s"><i class="bar light"></i><strong class="count" data-prefix="+" data-to="3">+3</strong><p>anos de experiência em projetos e documentação técnica</p></div>
-        <div class="num reveal accent" style="--d:.12s"><i class="bar dark"></i><strong class="count" data-to="5">5</strong><p>disciplinas compatibilizadas</p></div>
-        <div class="num reveal" style="--d:.24s"><i class="bar light"></i><strong class="count" data-to="4">4</strong><p>frentes de atuação</p></div>
+        <div class="num reveal accent" style="--d:.12s"><i class="bar dark"></i><strong class="count" data-to="5">5</strong><p>disciplinas compatibilizadas: arquitetura, prevenção e combate a incêndio, climatização, instalações elétricas e hidrossanitárias</p></div>
+        <div class="num reveal" style="--d:.24s"><i class="bar light"></i><strong class="count" data-to="4">4</strong><p>frentes de atuação. <a class="num-link" href="#projeto-3" data-projeto="galeao">Ver no projeto 03 →</a></p></div>
         <div class="num reveal accent" style="--d:.36s"><i class="bar dark"></i><strong class="count" data-to="18.8" data-dec="1" data-suffix=" mi m²">18,8 mi m²</strong><p>de sítio aeroportuário com a base cadastral arquitetônica sob sua gestão</p></div>
       </div>
     </section>
@@ -149,17 +148,6 @@
         <span class="proj-img" style="background-image:url('img/galeao.jpg')"></span>
         <span class="proj-hover-label">Ver mais detalhes +</span>
       </button>
-    </section>
-
-    <!-- 05 · FRENTES -->
-    <section id="frentes" class="frentes">
-      <h2 class="display reveal">Quatro frentes, um mesmo território</h2>
-      <div class="fr-grid">
-        <article class="fr reveal" style="--d:0s"><span class="n">01</span><h3>Projetista</h3><small>Desenvolvimento e compatibilização</small><p>Projetos multidisciplinares, executivos e detalhamentos em AutoCAD; análise de interferências.</p></article>
-        <article class="fr alt reveal" style="--d:.1s"><span class="n">02</span><h3>Técnica de campo</h3><small>Levantamentos e infraestrutura</small><p>Vistorias e levantamentos das condições físicas e operacionais.</p></article>
-        <article class="fr reveal" style="--d:.2s"><span class="n">03</span><h3>Relatorista</h3><small>Diagnósticos e viabilidade</small><p>RVP, diagnósticos e estudos de viabilidade técnica para novas ocupações comerciais.</p></article>
-        <article class="fr alt reveal" style="--d:.3s"><span class="n">04</span><h3>Planta cadastral</h3><small>Informação e qualidade</small><p>Gestão e controle de qualidade da base cadastral arquitetônica de todo o sítio aeroportuário do Galeão, somando 18,8 milhões de m².</p></article>
-      </div>
     </section>
 
     <!-- 06 · TRAJETÓRIA -->
@@ -232,7 +220,11 @@
     <div class="modal-box">
       <button class="modal-close" aria-label="Fechar">×</button>
       <div class="modal-gallery">
-        <div class="modal-main"><img src="" alt=""></div>
+        <div class="modal-main">
+          <span id="modal-tag" class="modal-tag" hidden></span>
+          <img src="" alt="" title="Clique para ampliar">
+          <button type="button" class="modal-expand" aria-label="Maximizar imagem e ampliar" title="Maximizar e ampliar"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+        </div>
         <div class="modal-thumbs"></div>
       </div>
       <div class="modal-info">
@@ -245,8 +237,22 @@
     </div>
   </div>
 
+  <!-- IMAGEM MAXIMIZADA COM ZOOM -->
+  <div id="lightbox" class="lightbox" role="dialog" aria-modal="true" aria-label="Imagem ampliada">
+    <span id="lb-tag" class="modal-tag" hidden></span>
+    <button type="button" class="lb-close" aria-label="Fechar imagem ampliada">×</button>
+    <div class="lb-stage"><img id="lb-img" alt="" draggable="false"></div>
+    <button type="button" class="lb-nav lb-prev" aria-label="Imagem anterior">‹</button>
+    <button type="button" class="lb-nav lb-next" aria-label="Próxima imagem">›</button>
+    <div class="lb-bar" role="group" aria-label="Zoom">
+      <button type="button" id="lb-out" aria-label="Diminuir zoom">−</button>
+      <button type="button" id="lb-reset" aria-label="Voltar ao tamanho ajustado">100%</button>
+      <button type="button" id="lb-in" aria-label="Aumentar zoom">+</button>
+    </div>
+  </div>
+
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jquery/3.7.1/jquery.min.js"></script>
-  <script src="js/projetos.js"></script>
-  <script src="js/main.js"></script>
+  <script src="js/projetos.js?v=20261212"></script>
+  <script src="js/main.js?v=20261212"></script>
 </body>
 </html>

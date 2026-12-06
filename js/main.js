@@ -110,9 +110,11 @@ $(function () {
 
   /* ---------- Modal "Ver mais detalhes" ---------- */
   var $modal = $('#modal');
+  var cur = { p: null, i: 0 }; // projeto e imagem abertos no modal
   function openProject(key) {
     var p = window.PROJETOS && window.PROJETOS[key];
     if (!p) return;
+    cur.p = p; cur.i = 0;
     $('#modal-eyebrow').text(p.eyebrow);
     $('#modal-title').text(p.titulo);
     $('#modal-text').html($.map(p.texto, function (t) { return '<p>' + t + '</p>'; }).join(''));
@@ -126,17 +128,21 @@ $(function () {
     $thumbs.toggle(p.imagens.length > 1);
 
     function showImage(i) {
+      cur.i = i;
       var im = p.imagens[i];
       var $img = $('.modal-main img');
       $img.hide().attr({ src: im.src, alt: im.alt }).css('object-fit', im.fit || 'cover').fadeIn(350);
       $thumbs.find('button').removeClass('on').eq(i).addClass('on');
+      $('#modal-tag').text(im.tag || '').prop('hidden', !im.tag);
+      var th = $thumbs.find('button').eq(i)[0];
+      if (th && th.scrollIntoView) th.scrollIntoView({ block: 'nearest', inline: 'center' });
     }
     showImage(0);
 
     $modal.prop('hidden', false);
     // força reflow para a transição
     void $modal[0].offsetWidth;
-    $modal.addClass('open').find('.modal-box').scrollTop(0);
+    $modal.addClass('open').find('.modal-info').scrollTop(0);
     $body.addClass('modal-open');
     $modal.find('.modal-close').trigger('focus');
   }
@@ -152,6 +158,7 @@ $(function () {
   });
   $modal.on('click', '.modal-backdrop, .modal-close', closeModal);
   $(document).on('keydown', function (e) {
+    if ($('#lightbox').hasClass('open')) return; // o zoom trata o próprio teclado
     if (!$modal.hasClass('open')) return;
     if (e.key === 'Escape') closeModal();
     if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
@@ -159,5 +166,139 @@ $(function () {
       var n = e.key === 'ArrowRight' ? i + 1 : i - 1;
       if (n >= 0 && n < $b.length) $b.eq(n).trigger('click');
     }
+  });
+
+  /* ---------- Imagem maximizada com zoom (botões, roda, duplo clique, pinça e arrasto) ---------- */
+  var $lb = $('#lightbox'), lbImg = document.getElementById('lb-img'), stage = $lb.find('.lb-stage')[0];
+  var Z = { s: 1, x: 0, y: 0 }, Z_MAX = 4; // as imagens têm ~1600px: acima de 400% só ficam borradas
+  var pts = {}, pinch0 = null, drag0 = null, moved = false, lastTap = 0;
+
+  function clampZ() {
+    var W = stage.clientWidth, H = stage.clientHeight;
+    var mx = Math.max(0, (lbImg.offsetWidth * Z.s - W) / 2), my = Math.max(0, (lbImg.offsetHeight * Z.s - H) / 2);
+    Z.x = Math.min(mx, Math.max(-mx, Z.x));
+    Z.y = Math.min(my, Math.max(-my, Z.y));
+    if (Z.s <= 1.001) { Z.x = 0; Z.y = 0; }
+  }
+  function applyZ() {
+    clampZ();
+    lbImg.style.transform = 'translate(' + Z.x + 'px,' + Z.y + 'px) scale(' + Z.s + ')';
+    $('#lb-reset').text(Math.round(Z.s * 100) + '%');
+    $lb.toggleClass('zoomed', Z.s > 1.001);
+  }
+  function zoomAt(f, cx, cy) { // cx, cy: ponto relativo ao centro da tela
+    var s2 = Math.min(Z_MAX, Math.max(1, Z.s * f));
+    if (s2 === Z.s) return;
+    var k = s2 / Z.s;
+    Z.x = cx - (cx - Z.x) * k;
+    Z.y = cy - (cy - Z.y) * k;
+    Z.s = s2;
+    applyZ();
+  }
+  function resetZ() { Z.s = 1; Z.x = 0; Z.y = 0; applyZ(); }
+  function rel(ev) { var r = stage.getBoundingClientRect(); return { x: ev.clientX - (r.left + r.width / 2), y: ev.clientY - (r.top + r.height / 2) }; }
+
+  function loadLb() {
+    if (!cur.p) return;
+    var im = cur.p.imagens[cur.i];
+    lbImg.src = im.src; lbImg.alt = im.alt || '';
+    $('#lb-tag').text(im.tag || '').prop('hidden', !im.tag);
+    $lb.find('.lb-nav').toggle(cur.p.imagens.length > 1);
+    resetZ();
+  }
+  function openLb() {
+    if (!cur.p) return;
+    loadLb();
+    $lb.addClass('open');
+    $lb.find('.lb-close').trigger('focus');
+  }
+  function closeLb() {
+    $lb.removeClass('open dragging');
+    $modal.find('.modal-expand').trigger('focus');
+  }
+  function stepLb(d) {
+    var n = cur.i + d;
+    if (!cur.p || n < 0 || n >= cur.p.imagens.length) return;
+    $('.modal-thumbs button').eq(n).trigger('click'); // atualiza o modal e o índice
+    loadLb();
+  }
+
+  $(document).on('click', '.modal-main img, .modal-expand', openLb);
+  $lb.on('click', '.lb-close', closeLb);
+  $lb.on('click', '.lb-prev', function () { stepLb(-1); });
+  $lb.on('click', '.lb-next', function () { stepLb(1); });
+  $('#lb-in').on('click', function () { zoomAt(1.4, 0, 0); });
+  $('#lb-out').on('click', function () { zoomAt(1 / 1.4, 0, 0); });
+  $('#lb-reset').on('click', resetZ);
+
+  stage.addEventListener('wheel', function (e) {
+    e.preventDefault();
+    var c = rel(e);
+    zoomAt(Math.exp(-e.deltaY * (e.ctrlKey ? 0.01 : 0.0018)), c.x, c.y);
+  }, { passive: false });
+
+  function toggleZoomAt(ev) {
+    var c = rel(ev);
+    if (Z.s > 1.001) resetZ(); else zoomAt(2.5, c.x, c.y);
+  }
+  stage.addEventListener('dblclick', toggleZoomAt);
+
+  stage.addEventListener('pointerdown', function (e) {
+    try { stage.setPointerCapture(e.pointerId); } catch (_) { /* sem captura, segue normal */ }
+    pts[e.pointerId] = { x: e.clientX, y: e.clientY };
+    var ids = Object.keys(pts);
+    moved = false;
+    if (ids.length === 2) {
+      var a = pts[ids[0]], b = pts[ids[1]];
+      pinch0 = { d: Math.hypot(a.x - b.x, a.y - b.y), s: Z.s };
+      drag0 = null;
+    } else {
+      drag0 = { x: e.clientX, y: e.clientY, zx: Z.x, zy: Z.y };
+      $lb.toggleClass('dragging', Z.s > 1.001);
+    }
+  });
+  stage.addEventListener('pointermove', function (e) {
+    if (!pts[e.pointerId]) return;
+    pts[e.pointerId] = { x: e.clientX, y: e.clientY };
+    var ids = Object.keys(pts);
+    if (ids.length === 2 && pinch0) {
+      var a = pts[ids[0]], b = pts[ids[1]];
+      var d = Math.hypot(a.x - b.x, a.y - b.y);
+      var mid = rel({ clientX: (a.x + b.x) / 2, clientY: (a.y + b.y) / 2 });
+      zoomAt(Math.min(Z_MAX, Math.max(1, pinch0.s * d / pinch0.d)) / Z.s, mid.x, mid.y);
+      moved = true;
+    } else if (drag0) {
+      var dx = e.clientX - drag0.x, dy = e.clientY - drag0.y;
+      if (Math.abs(dx) + Math.abs(dy) > 4) moved = true;
+      if (Z.s > 1.001) { Z.x = drag0.zx + dx; Z.y = drag0.zy + dy; applyZ(); }
+    }
+  });
+  function endPointer(e) {
+    var wasTouch = e.pointerType === 'touch';
+    delete pts[e.pointerId];
+    if (Object.keys(pts).length < 2) pinch0 = null;
+    if (!Object.keys(pts).length) {
+      drag0 = null;
+      $lb.removeClass('dragging');
+      // toque duplo no celular (dblclick não dispara com touch-action:none)
+      if (wasTouch && !moved && e.type === 'pointerup') {
+        var now = Date.now();
+        if (now - lastTap < 320) { toggleZoomAt(e); lastTap = 0; } else { lastTap = now; }
+      }
+    }
+  }
+  stage.addEventListener('pointerup', endPointer);
+  stage.addEventListener('pointercancel', endPointer);
+  $(window).on('resize', function () { if ($lb.hasClass('open')) applyZ(); });
+  lbImg.addEventListener('load', function () { if ($lb.hasClass('open')) applyZ(); });
+
+  $(document).on('keydown', function (e) {
+    if (!$lb.hasClass('open')) return;
+    if (e.key === 'Escape') { closeLb(); e.preventDefault(); }
+    else if (e.key === 'ArrowRight') stepLb(1);
+    else if (e.key === 'ArrowLeft') stepLb(-1);
+    else if (e.key === '+' || e.key === '=') zoomAt(1.4, 0, 0);
+    else if (e.key === '-' || e.key === '_') zoomAt(1 / 1.4, 0, 0);
+    else if (e.key === '0') resetZ();
   });
 });
